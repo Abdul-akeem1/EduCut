@@ -1,0 +1,33 @@
+# Private planning notes — never commit
+EduCut_WebApp.md
+
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Media and model files (large, may contain personal data)
+*.mp4
+*.mov
+*.webm
+*.mkv
+*.wav
+models/
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
