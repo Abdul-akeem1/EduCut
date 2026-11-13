@@ -7,8 +7,25 @@ A rubric-aware tool that helps university students check a recorded video assess
 | Folder | Purpose |
 | --- | --- |
 | `frontend/` | Web app — React, TypeScript, Vite, Tailwind CSS, shadcn/ui, Vitest |
+| `backend/` | API and video processing — Python, FastAPI, pytest |
+| `.github/workflows/` | CI — runs backend and frontend tests on every pull request |
 
-More parts (Python backend, CI) are added feature by feature. Progress is tracked with GitHub Issues and the project kanban board.
+Features are added one at a time. Progress is tracked with GitHub Issues and the project kanban board.
+
+## Running the backend
+
+Requires Python 3.14.
+
+```bash
+cd backend
+python -m venv .venv
+.venv\Scripts\activate          # Windows (macOS/Linux: source .venv/bin/activate)
+pip install -r requirements-dev.txt
+uvicorn app.main:app --reload   # http://127.0.0.1:8000/api/health
+pytest                          # unit tests
+```
+
+Settings (Whisper model size, device, temp folder) can be changed with `EDUCUT_*` environment variables. Copy `backend/.env.example` to `backend/.env` to override them.
 
 ## Running the frontend
 
