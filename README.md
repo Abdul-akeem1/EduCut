@@ -14,13 +14,14 @@ Features are added one at a time. Progress is tracked with GitHub Issues and the
 
 ## Running the backend
 
-Requires Python 3.14.
+Requires Python 3.14 and FFmpeg (for example `winget install Gyan.FFmpeg`).
 
 ```bash
 cd backend
 python -m venv .venv
 .venv\Scripts\activate          # Windows (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements-dev.txt
+pip install -r requirements-gpu.txt   # optional, NVIDIA GPU only
 uvicorn app.main:app --reload   # http://127.0.0.1:8000/api/health
 pytest                          # unit tests
 ```

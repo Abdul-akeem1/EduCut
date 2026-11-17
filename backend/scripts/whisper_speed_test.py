@@ -12,11 +12,18 @@ by clip length: 0.1 means a 5-minute video takes 30 seconds.
 import argparse
 import gc
 import platform
+import sys
 import time
 from datetime import date
 from pathlib import Path
 
-from faster_whisper import WhisperModel
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # so "app" can be imported when run as a script
+
+from app.cuda_libs import add_cuda_libs  # noqa: E402
+
+add_cuda_libs()
+
+from faster_whisper import WhisperModel  # noqa: E402
 
 # float16 is fastest on NVIDIA GPUs, int8 is the usual choice on a CPU
 COMPUTE_TYPE = {"cuda": "float16", "cpu": "int8"}

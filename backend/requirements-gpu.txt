@@ -1,0 +1,6 @@
+# Optional: NVIDIA libraries so Whisper can run on the GPU (CUDA 12).
+# Install on a machine with an NVIDIA GPU after requirements.txt:
+#   pip install -r requirements-gpu.txt
+# Not used in CI, which runs on the CPU.
+nvidia-cublas-cu12>=12.9,<13
+nvidia-cudnn-cu12>=9.28,<10
