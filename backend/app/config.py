@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     whisper_model: str = "small"
     # "cuda" for the GPU, "cpu" as a fallback
     whisper_device: str = "cuda"
+    # FFmpeg executable: a name on PATH or a full path
+    ffmpeg_path: str = "ffmpeg"
     # Folder for temporary uploads, deleted after processing
     temp_dir: str = "tmp"
     max_upload_mb: int = 500
