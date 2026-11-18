@@ -9,10 +9,14 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_prefix="EDUCUT_", env_file=".env")
 
-    # Whisper model size: tiny, base, small, medium (chosen after the speed test in #4)
-    whisper_model: str = "small"
-    # "cuda" for the GPU, "cpu" as a fallback
-    whisper_device: str = "cuda"
+    # Whisper settings, chosen from the speed test (docs/whisper-speed-test.md)
+    # "auto" uses the GPU if one is available, otherwise the CPU
+    whisper_device: str = "auto"
+    # Model used on the GPU
+    whisper_model: str = "medium"
+    # Smaller model used on the CPU, where medium is too slow
+    whisper_cpu_model: str = "small"
+    whisper_language: str = "en"
     # FFmpeg executable: a name on PATH or a full path
     ffmpeg_path: str = "ffmpeg"
     # Folder for temporary uploads, deleted after processing
