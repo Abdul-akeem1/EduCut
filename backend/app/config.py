@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     whisper_language: str = "en"
     # FFmpeg executable: a name on PATH or a full path
     ffmpeg_path: str = "ffmpeg"
+    # FFprobe (installed with FFmpeg) reads a video's length without decoding it
+    ffprobe_path: str = "ffprobe"
     # Folder for temporary uploads, deleted after processing
     temp_dir: str = "tmp"
     max_upload_mb: int = 500
