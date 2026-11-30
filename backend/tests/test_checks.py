@@ -1,0 +1,110 @@
+import pytest
+
+from app.services.checks import check_length, format_duration
+
+
+@pytest.mark.parametrize(
+    "seconds, expected",
+    [(0, "0:00"), (5, "0:05"), (59.4, "0:59"), (59.5, "1:00"), (252, "4:12"), (3600, "1:00:00"), (3725, "1:02:05")],
+)
+def test_format_duration(seconds, expected):
+    assert format_duration(seconds) == expected
+
+
+# Maximum only
+
+
+def test_under_the_maximum_is_met():
+    result = check_length(252, max_seconds=300)
+    assert result.id == "length"
+    assert result.requirement == "Maximum length 5:00"
+    assert result.status == "met"
+    assert result.measured == "4:12 of 5:00 maximum (0:48 under)"
+    assert result.at is None
+
+
+def test_exactly_at_the_maximum_is_met():
+    result = check_length(300, max_seconds=300)
+    assert result.status == "met"
+    assert result.measured == "5:00 of 5:00 maximum (exactly at the limit)"
+
+
+def test_over_the_maximum_is_not_met():
+    result = check_length(330, max_seconds=300)
+    assert result.status == "not_met"
+    assert result.measured == "5:30 of 5:00 maximum (0:30 over)"
+    assert result.message == "The video is 0:30 longer than the 5:00 maximum."
+    assert result.at == 300  # where the video passes the limit
+
+
+# Minimum only
+
+
+def test_under_the_minimum_is_not_met():
+    result = check_length(160, min_seconds=180)
+    assert result.requirement == "Minimum length 3:00"
+    assert result.status == "not_met"
+    assert result.measured == "2:40 with a 3:00 minimum (0:20 short)"
+    assert result.message == "The video is 0:20 shorter than the 3:00 minimum."
+
+
+def test_exactly_at_the_minimum_is_met():
+    result = check_length(180, min_seconds=180)
+    assert result.status == "met"
+    assert result.measured == "3:00 with a 3:00 minimum (exactly at the limit)"
+
+
+def test_over_the_minimum_is_met():
+    result = check_length(252, min_seconds=180)
+    assert result.status == "met"
+    assert result.measured == "4:12 with a 3:00 minimum (1:12 above)"
+
+
+# Minimum and maximum
+
+
+def test_within_both_limits_is_met():
+    result = check_length(252, min_seconds=180, max_seconds=300)
+    assert result.requirement == "Length between 3:00 and 5:00"
+    assert result.status == "met"
+    assert result.measured == "4:12, allowed 3:00 to 5:00 (1:12 above the minimum, 0:48 under the maximum)"
+
+
+def test_too_short_for_both_limits_is_not_met():
+    result = check_length(160, min_seconds=180, max_seconds=300)
+    assert result.status == "not_met"
+    assert result.measured == "2:40, allowed 3:00 to 5:00 (0:20 short of the minimum)"
+
+
+def test_too_long_for_both_limits_is_not_met():
+    result = check_length(330, min_seconds=180, max_seconds=300)
+    assert result.status == "not_met"
+    assert result.measured == "5:30, allowed 3:00 to 5:00 (0:30 over the maximum)"
+
+
+@pytest.mark.parametrize("length, margin", [(180, "exactly at the minimum"), (300, "exactly at the maximum")])
+def test_exactly_at_either_limit_is_met(length, margin):
+    result = check_length(length, min_seconds=180, max_seconds=300)
+    assert result.status == "met"
+    assert margin in result.measured
+
+
+# Rounding and edge cases
+
+
+def test_a_fraction_of_a_second_over_still_meets_the_maximum():
+    # Container padding can add a few milliseconds to a 5:00 video
+    assert check_length(300.4, max_seconds=300).status == "met"
+
+
+def test_half_a_second_over_rounds_up_and_fails():
+    assert check_length(300.5, max_seconds=300).status == "not_met"
+
+
+def test_no_length_requirement_gives_no_check():
+    assert check_length(252) is None
+
+
+def test_a_minimum_longer_than_the_maximum_is_rejected():
+    with pytest.raises(ValueError, match="minimum length is longer"):
+        check_length(252, min_seconds=300, max_seconds=180)
