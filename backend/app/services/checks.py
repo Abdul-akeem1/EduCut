@@ -2,7 +2,7 @@
 
 import math
 
-from app.schemas import CheckResult
+from app.schemas import CaptionSegment, CheckResult
 
 
 def whole_seconds(seconds: float) -> int:
@@ -76,3 +76,19 @@ def check_length(
     if has_max:
         margins.append(_margin(max_seconds - length, "under", "maximum" if both else None))
     return result("met", ", ".join(margins), "The video length meets the requirement.")
+
+
+def check_captions(captions: list[CaptionSegment]) -> CheckResult:
+    """Captions are generated automatically, so the student must always review them (M4)."""
+    if not captions:
+        return CheckResult(
+            id="captions", requirement="Captions required", status="needs_review",
+            measured="No speech found, so no captions were generated",
+            message="Check that the video has sound.",
+        )
+    count = len(captions)
+    return CheckResult(
+        id="captions", requirement="Captions required", status="needs_review",
+        measured=f"{count} caption segment{'' if count == 1 else 's'} generated",
+        message="Automatic captions can contain errors. Please review them before submitting.",
+    )

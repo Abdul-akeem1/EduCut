@@ -1,6 +1,7 @@
 import pytest
 
-from app.services.checks import check_length, format_duration
+from app.schemas import CaptionSegment
+from app.services.checks import check_captions, check_length, format_duration
 
 
 @pytest.mark.parametrize(
@@ -108,3 +109,25 @@ def test_no_length_requirement_gives_no_check():
 def test_a_minimum_longer_than_the_maximum_is_rejected():
     with pytest.raises(ValueError, match="minimum length is longer"):
         check_length(252, min_seconds=300, max_seconds=180)
+
+
+# Captions
+
+
+def test_generated_captions_always_need_review():
+    captions = [CaptionSegment(start=0, end=1, text="Hello."), CaptionSegment(start=1, end=2, text="Thanks.")]
+    result = check_captions(captions)
+    assert result.id == "captions"
+    assert result.status == "needs_review"
+    assert result.measured == "2 caption segments generated"
+    assert result.message == "Automatic captions can contain errors. Please review them before submitting."
+
+
+def test_one_caption_is_counted_in_the_singular():
+    assert check_captions([CaptionSegment(start=0, end=1, text="Hello.")]).measured == "1 caption segment generated"
+
+
+def test_a_video_with_no_speech_needs_review():
+    result = check_captions([])
+    assert result.status == "needs_review"
+    assert result.measured == "No speech found, so no captions were generated"
