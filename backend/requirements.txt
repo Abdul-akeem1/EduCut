@@ -1,5 +1,7 @@
 fastapi>=0.162,<1
 uvicorn[standard]>=0.54,<1
+# FastAPI needs this to accept file uploads
+python-multipart>=0.0.34,<1
 pydantic-settings>=2.16,<3
 faster-whisper>=1.2,<2
 # av 19 removed an argument faster-whisper 1.2 uses when decoding audio

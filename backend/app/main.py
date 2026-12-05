@@ -1,7 +1,17 @@
-from fastapi import FastAPI
+import re
+import shutil
+from pathlib import Path
+from typing import Annotated
+
+from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import ValidationError
 
 from app.config import get_settings
+from app.schemas import AnalysisResult, Requirements
+from app.services.analysis import analyse_video, work_folder
+from app.services.media import MediaError
+from app.services.transcription import Transcriber, WhisperTranscriber
 
 settings = get_settings()
 
@@ -19,3 +29,48 @@ app.add_middleware(
 def health() -> dict[str, str]:
     """Used by the frontend to check the backend is running."""
     return {"status": "ok"}
+
+
+def get_transcriber() -> Transcriber:
+    """Whisper by default. Tests swap in a fake."""
+    return WhisperTranscriber()
+
+
+def parse_requirements(text: str) -> Requirements:
+    """Validate the requirements JSON, with one readable message for the student."""
+    try:
+        return Requirements.model_validate_json(text)
+    except ValidationError as error:
+        problems = []
+        for problem in error.errors():
+            field = ".".join(str(part) for part in problem["loc"])
+            message = problem["msg"].removeprefix("Value error, ")
+            problems.append(f"{field}: {message}" if field else message)
+        raise HTTPException(422, f"Invalid requirements: {'; '.join(problems)}") from None
+
+
+@app.post("/api/analyse", response_model=AnalysisResult, response_model_exclude_none=True)
+def analyse(
+    video: Annotated[UploadFile, File()],
+    requirements: Annotated[str, Form()],
+    transcriber: Annotated[Transcriber, Depends(get_transcriber)],
+) -> AnalysisResult:
+    """Check an uploaded video against the student's requirements.
+
+    A plain def, so FastAPI runs it in a worker thread while Whisper works.
+    """
+    parsed = parse_requirements(requirements)
+
+    # Stored under a fixed name so the upload's name can't point outside the folder
+    original_name = Path(video.filename or "the video").name
+    suffix = Path(original_name).suffix.lower()
+    stored_name = "video" + (suffix if re.fullmatch(r"\.[a-z0-9]{1,5}", suffix) else "")
+
+    with work_folder() as work:
+        stored = work / stored_name
+        with stored.open("wb") as out:
+            shutil.copyfileobj(video.file, out)
+        try:
+            return analyse_video(stored, parsed, work, transcriber)
+        except MediaError as error:
+            raise HTTPException(422, str(error).replace(stored_name, original_name)) from None
