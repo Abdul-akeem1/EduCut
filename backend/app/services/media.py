@@ -36,7 +36,8 @@ def find_ffprobe() -> str:
 def _error_line(stderr: str, video_path: Path) -> str:
     """Last line of FFmpeg's error output, without the server's folder path."""
     last_line = (stderr.strip().splitlines() or ["unknown error"])[-1]
-    return last_line.replace(str(video_path), video_path.name)
+    # Callers already name the file, so drop FFprobe's "<file>: " prefix
+    return last_line.replace(str(video_path), video_path.name).removeprefix(f"{video_path.name}: ")
 
 
 def extract_audio(video_path: Path, output_path: Path) -> Path:

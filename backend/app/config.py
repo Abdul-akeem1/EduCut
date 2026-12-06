@@ -21,8 +21,9 @@ class Settings(BaseSettings):
     ffmpeg_path: str = "ffmpeg"
     # FFprobe (installed with FFmpeg) reads a video's length without decoding it
     ffprobe_path: str = "ffprobe"
-    # Folder for temporary uploads, deleted after processing
-    temp_dir: str = "tmp"
+    # Folder for each analysis's upload and audio, deleted when it finishes.
+    # Empty means the system temp folder, which stays out of synced folders like OneDrive.
+    temp_dir: str = ""
     max_upload_mb: int = 500
     # Frontend dev server allowed to call the API
     cors_origins: list[str] = ["http://localhost:5173"]

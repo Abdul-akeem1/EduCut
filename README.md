@@ -28,6 +28,8 @@ pytest                          # unit tests
 
 Settings (Whisper model size, device, temp folder) can be changed with `EDUCUT_*` environment variables. Copy `backend/.env.example` to `backend/.env` to override them.
 
+`POST /api/analyse` takes a multipart form with `video` (the file) and `requirements` (JSON matching `Requirements` in `frontend/src/types/analysis.ts`). It returns the captions and one result per check. Everything runs on this computer, and the upload and its audio are deleted when the analysis finishes.
+
 ## Running the frontend
 
 ```bash
