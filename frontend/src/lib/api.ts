@@ -1,9 +1,11 @@
 // The only place the frontend talks to the backend.
 // Set VITE_USE_MOCK=true in .env.local to work on the UI without the Python server.
 
-import type { AnalysisResult, Requirements } from '@/types/analysis'
+import type { AnalysisResult, CaptionFormat, CaptionSegment, Requirements } from '@/types/analysis'
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
+
+const UNREACHABLE = 'Could not reach the EduCut backend. Check that it is running, then try again.'
 
 export async function getHealth(): Promise<{ status: string }> {
   if (USE_MOCK) return { status: 'ok (mock)' }
@@ -12,6 +14,7 @@ export async function getHealth(): Promise<{ status: string }> {
   return res.json()
 }
 
+/** Sends the video exactly as chosen. EduCut never changes the student's file. */
 export async function analyseVideo(
   video: File,
   requirements: Requirements,
@@ -23,12 +26,40 @@ export async function analyseVideo(
   form.append('video', video)
   form.append('requirements', JSON.stringify(requirements))
 
-  const res = await fetch('/api/analyse', { method: 'POST', body: form, signal })
-  if (!res.ok) {
-    const detail = await res.json().catch(() => ({}))
-    throw new Error(detail.detail ?? `Analysis failed (${res.status})`)
-  }
+  const res = await send('/api/analyse', { method: 'POST', body: form, signal })
+  if (!res.ok) throw new Error(await errorMessage(res, `Analysis failed (${res.status})`))
   return res.json()
+}
+
+/** Turns captions into an SRT or VTT file, with the text exactly as given. */
+export async function exportCaptions(captions: CaptionSegment[], format: CaptionFormat): Promise<Blob> {
+  if (USE_MOCK) return new Blob([MOCK_CAPTION_FILES[format]], { type: 'text/plain' })
+
+  const res = await send(`/api/captions/${format}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ captions }),
+  })
+  if (!res.ok) {
+    throw new Error(await errorMessage(res, `Could not create the ${format.toUpperCase()} file (${res.status})`))
+  }
+  return res.blob()
+}
+
+async function send(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init)
+  } catch (error) {
+    // A cancelled request is not an error to show
+    if (error instanceof DOMException && error.name === 'AbortError') throw error
+    throw new Error(UNREACHABLE)
+  }
+}
+
+/** The backend's own explanation if it sent one, e.g. "Could not read notes.mp4: …". */
+async function errorMessage(res: Response, fallback: string): Promise<string> {
+  const body = await res.json().catch(() => ({}))
+  return typeof body.detail === 'string' ? body.detail : fallback
 }
 
 // --- Mock data: 4:12 video against a 5:00 limit ---------------------------
@@ -56,8 +87,8 @@ async function mockAnalysis(signal?: AbortSignal): Promise<AnalysisResult> {
         id: 'length',
         requirement: 'Maximum length 5:00',
         status: 'met',
-        measured: '4:12 of 5:00 maximum',
-        message: 'The video is within the length limit.',
+        measured: '4:12 of 5:00 maximum (0:48 under)',
+        message: 'The video length meets the requirement.',
       },
       {
         id: 'captions',
@@ -68,4 +99,9 @@ async function mockAnalysis(signal?: AbortSignal): Promise<AnalysisResult> {
       },
     ],
   }
+}
+
+const MOCK_CAPTION_FILES: Record<CaptionFormat, string> = {
+  srt: '1\n00:00:00,000 --> 00:00:04,200\nHi, my name is Alex and this is my project demo.\n',
+  vtt: 'WEBVTT\n\n00:00:00.000 --> 00:00:04.200\nHi, my name is Alex and this is my project demo.\n',
 }
