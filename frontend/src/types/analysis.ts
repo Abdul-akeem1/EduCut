@@ -29,6 +29,9 @@ export interface CheckResult {
   at?: number
 }
 
+/** Subtitle file types the backend can write. */
+export type CaptionFormat = 'srt' | 'vtt'
+
 export interface AnalysisResult {
   durationSeconds: number
   captions: CaptionSegment[]

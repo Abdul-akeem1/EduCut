@@ -141,3 +141,13 @@ def test_no_connections_leave_this_computer_during_an_analysis(client, fake, sam
     monkeypatch.setattr(socket.socket, "connect", local_only)
 
     assert analyse(client, sample_video).status_code == 200
+
+
+def test_a_video_with_no_sound_is_still_checked(client, fake, silent_video, work_root):
+    response = analyse(client, silent_video, '{"maxDurationSeconds": 60, "captionsRequired": true}')
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["captions"] == []
+    assert [check["status"] for check in body["checks"]] == ["met", "needs_review"]
+    assert list(work_root.iterdir()) == []

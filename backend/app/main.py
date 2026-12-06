@@ -1,15 +1,16 @@
 import re
 import shutil
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import ValidationError
 
 from app.config import get_settings
-from app.schemas import AnalysisResult, Requirements
+from app.schemas import AnalysisResult, CaptionExport, Requirements
 from app.services.analysis import analyse_video, work_folder
+from app.services.captions import to_srt, to_vtt
 from app.services.media import MediaError
 from app.services.transcription import Transcriber, WhisperTranscriber
 
@@ -74,3 +75,19 @@ def analyse(
             return analyse_video(stored, parsed, work, transcriber)
         except MediaError as error:
             raise HTTPException(422, str(error).replace(stored_name, original_name)) from None
+
+
+CAPTION_FILES = {
+    "srt": (to_srt, "application/x-subrip"),
+    "vtt": (to_vtt, "text/vtt"),
+}
+
+
+@app.post("/api/captions/{file_format}")
+def export_captions(file_format: Literal["srt", "vtt"], body: CaptionExport) -> Response:
+    """Turn captions into a file the student can upload with their video.
+
+    The caption text is written exactly as given.
+    """
+    write, media_type = CAPTION_FILES[file_format]
+    return Response(write(body.captions), media_type=f"{media_type}; charset=utf-8")
