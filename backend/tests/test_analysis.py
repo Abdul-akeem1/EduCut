@@ -66,3 +66,19 @@ def test_work_folder_defaults_to_the_system_temp_folder(monkeypatch, fresh_setti
 
     with work_folder() as folder:
         assert folder.parent == Path(tempfile.gettempdir()) / "educut"
+
+
+def test_a_video_with_no_sound_still_gets_its_length_checked(silent_video, tmp_path):
+    before = silent_video.read_bytes()
+    fake = FakeTranscriber()
+    requirements = Requirements(min_duration_seconds=1, max_duration_seconds=60, captions_required=True)
+
+    result = analyse_video(silent_video, requirements, tmp_path / "work", fake)
+
+    assert fake.audio_seconds == []  # nothing to transcribe
+    assert result.captions == []
+    length, captions = result.checks
+    assert (length.id, length.status) == ("length", "met")
+    assert captions.status == "needs_review"
+    assert "no sound track" in captions.measured
+    assert silent_video.read_bytes() == before

@@ -78,8 +78,14 @@ def check_length(
     return result("met", ", ".join(margins), "The video length meets the requirement.")
 
 
-def check_captions(captions: list[CaptionSegment]) -> CheckResult:
+def check_captions(captions: list[CaptionSegment], has_sound: bool = True) -> CheckResult:
     """Captions are generated automatically, so the student must always review them (M4)."""
+    if not has_sound:
+        return CheckResult(
+            id="captions", requirement="Captions required", status="needs_review",
+            measured="The video has no sound track, so no captions were generated",
+            message="Check that your microphone was on when you recorded.",
+        )
     if not captions:
         return CheckResult(
             id="captions", requirement="Captions required", status="needs_review",

@@ -77,6 +77,17 @@ def _probe(video_path: Path, entries: str) -> dict:
     return json.loads(result.stdout or "{}")
 
 
+def has_audio(video_path: Path) -> bool:
+    """Whether the video has a sound track. Screen recordings often don't.
+
+    Only the file's metadata is read, and the original video is never modified.
+    """
+    if not video_path.is_file():
+        raise MediaError(f"File not found: {video_path.name}")
+    streams = _probe(video_path, "stream=codec_type").get("streams", [])
+    return any(stream.get("codec_type") == "audio" for stream in streams)
+
+
 def probe_duration(video_path: Path) -> float:
     """Return the length of a video in seconds, read with FFprobe.
 

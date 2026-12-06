@@ -131,3 +131,10 @@ def test_a_video_with_no_speech_needs_review():
     result = check_captions([])
     assert result.status == "needs_review"
     assert result.measured == "No speech found, so no captions were generated"
+
+
+def test_a_video_with_no_sound_track_needs_review():
+    result = check_captions([], has_sound=False)
+    assert result.status == "needs_review"
+    assert result.measured == "The video has no sound track, so no captions were generated"
+    assert result.message == "Check that your microphone was on when you recorded."

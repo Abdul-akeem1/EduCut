@@ -4,7 +4,7 @@ import wave
 
 import pytest
 
-from app.services.media import SAMPLE_RATE, MediaError, extract_audio, probe_duration
+from app.services.media import SAMPLE_RATE, MediaError, extract_audio, has_audio, probe_duration
 
 # sample_video and fresh_settings come from conftest.py
 ffmpeg = shutil.which("ffmpeg")
@@ -111,3 +111,22 @@ def test_probe_duration_explains_a_missing_ffprobe(tmp_path, monkeypatch, fresh_
 
     with pytest.raises(MediaError, match="FFprobe was not found.*EDUCUT_FFPROBE_PATH"):
         probe_duration(video)
+
+
+def test_has_audio_finds_a_sound_track(sample_video):
+    assert has_audio(sample_video) is True
+
+
+def test_has_audio_spots_a_video_with_no_sound(silent_video):
+    before = silent_video.read_bytes()
+
+    assert has_audio(silent_video) is False
+    assert silent_video.read_bytes() == before
+
+
+def test_has_audio_rejects_a_file_that_is_not_a_video(tmp_path):
+    not_a_video = tmp_path / "notes.mp4"
+    not_a_video.write_text("this is not a video")
+
+    with pytest.raises(MediaError, match="Could not read notes.mp4"):
+        has_audio(not_a_video)
