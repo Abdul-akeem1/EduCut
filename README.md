@@ -1,6 +1,6 @@
 # EduCut
 
-A rubric-aware tool that helps university students check a recorded video assessment against its stated requirements (length, captions, structure) before they submit it. EduCut generates captions for the student to review and suggests edits. It never changes, adds or generates what the student says.
+A tool that checks a video against its stated requirements (length, captions, structure), so university students can fix problems in a recorded video assessment before they submit it. EduCut generates captions for the student to review and flags issues. It never changes, adds or generates what the student says.
 
 ## Structure
 
