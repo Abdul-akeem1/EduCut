@@ -120,7 +120,7 @@ def test_generated_captions_always_need_review():
     assert result.id == "captions"
     assert result.status == "needs_review"
     assert result.measured == "2 caption segments generated"
-    assert result.message == "Automatic captions can contain errors. Please review them before submitting."
+    assert result.message == "Automatic captions can contain errors. Read them through while you watch the video."
 
 
 def test_one_caption_is_counted_in_the_singular():

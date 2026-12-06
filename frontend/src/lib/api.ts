@@ -101,7 +101,7 @@ async function mockAnalysis(signal?: AbortSignal): Promise<AnalysisResult> {
         requirement: 'Captions required',
         status: 'needs_review',
         measured: '6 caption segments generated',
-        message: 'Automatic captions can contain errors. Please review them before submitting.',
+        message: 'Automatic captions can contain errors. Read them through while you watch the video.',
       },
     ],
   }

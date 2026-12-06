@@ -79,7 +79,10 @@ def check_length(
 
 
 def check_captions(captions: list[CaptionSegment], has_sound: bool = True) -> CheckResult:
-    """Captions are generated automatically, so the student must always review them (M4)."""
+    """Captions are generated automatically, so the student should always read them through.
+
+    Correcting them in EduCut comes with caption review (M4).
+    """
     if not has_sound:
         return CheckResult(
             id="captions", requirement="Captions required", status="needs_review",
@@ -96,5 +99,5 @@ def check_captions(captions: list[CaptionSegment], has_sound: bool = True) -> Ch
     return CheckResult(
         id="captions", requirement="Captions required", status="needs_review",
         measured=f"{count} caption segment{'' if count == 1 else 's'} generated",
-        message="Automatic captions can contain errors. Please review them before submitting.",
+        message="Automatic captions can contain errors. Read them through while you watch the video.",
     )

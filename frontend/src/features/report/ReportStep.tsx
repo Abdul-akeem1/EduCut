@@ -147,8 +147,8 @@ function CaptionsPanel({ captions, videoName }: { captions: CaptionSegment[]; vi
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            {plural(captions.length, 'caption')} generated automatically. They can contain errors, so check them before
-            you upload them with your video.
+            {plural(captions.length, 'caption')} generated automatically. They can contain errors, so open “Show the
+            captions” and read them through while you watch the video.
           </p>
           <div className="flex flex-wrap gap-2 print:hidden">
             {CAPTION_FORMATS.map((format) => (

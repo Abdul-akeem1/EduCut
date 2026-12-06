@@ -29,7 +29,7 @@ const RESULT: AnalysisResult = {
       requirement: 'Captions required',
       status: 'needs_review',
       measured: '1 caption segment generated',
-      message: 'Automatic captions can contain errors. Please review them before submitting.',
+      message: 'Automatic captions can contain errors. Read them through while you watch the video.',
     },
   ],
 }
