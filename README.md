@@ -30,6 +30,8 @@ Settings (Whisper model size, device, temp folder) can be changed with `EDUCUT_*
 
 `POST /api/analyse` takes a multipart form with `video` (the file) and `requirements` (JSON matching `Requirements` in `frontend/src/types/analysis.ts`). It returns the captions and one result per check. Everything runs on this computer, and the upload and its audio are deleted when the analysis finishes.
 
+`POST /api/captions/srt` and `POST /api/captions/vtt` take `{"captions": [...]}` and return the captions as a subtitle file, with the text exactly as given.
+
 ## Running the frontend
 
 ```bash

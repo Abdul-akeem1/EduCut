@@ -20,6 +20,12 @@ class CaptionSegment(ApiModel):
     text: str
 
 
+class CaptionExport(ApiModel):
+    """Captions to turn into an SRT or VTT file."""
+
+    captions: list[CaptionSegment]
+
+
 CheckStatus = Literal["met", "not_met", "needs_review"]
 
 
