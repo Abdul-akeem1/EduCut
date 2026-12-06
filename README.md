@@ -41,4 +41,4 @@ npm run dev    # http://localhost:5173
 npm test       # unit tests
 ```
 
-Set `VITE_USE_MOCK=true` in `frontend/.env.local` to use mock data without a backend.
+With the backend running, the dev server forwards `/api` calls to it. Set `VITE_USE_MOCK=true` in `frontend/.env.local` to use mock data without a backend.
