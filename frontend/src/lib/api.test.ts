@@ -64,6 +64,14 @@ describe('analyseVideo', () => {
     )
   })
 
+  it.each([502, 503, 504])('explains when the dev server cannot reach the backend (%d)', async (status) => {
+    stubFetch(new Response('', { status }))
+
+    await expect(analyseVideo(new File([], 'a.mp4'), REQUIREMENTS)).rejects.toThrow(
+      'Could not reach the EduCut backend',
+    )
+  })
+
   it('lets a cancelled check end quietly', async () => {
     stubFetch(new DOMException('Aborted', 'AbortError'))
 

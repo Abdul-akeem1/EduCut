@@ -46,14 +46,20 @@ export async function exportCaptions(captions: CaptionSegment[], format: Caption
   return res.blob()
 }
 
+// The dev server answers with these when it can't reach the backend
+const PROXY_ERRORS = [502, 503, 504]
+
 async function send(url: string, init: RequestInit): Promise<Response> {
+  let res: Response
   try {
-    return await fetch(url, init)
+    res = await fetch(url, init)
   } catch (error) {
     // A cancelled request is not an error to show
     if (error instanceof DOMException && error.name === 'AbortError') throw error
     throw new Error(UNREACHABLE)
   }
+  if (PROXY_ERRORS.includes(res.status)) throw new Error(UNREACHABLE)
+  return res
 }
 
 /** The backend's own explanation if it sent one, e.g. "Could not read notes.mp4: …". */
