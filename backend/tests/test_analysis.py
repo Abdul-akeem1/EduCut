@@ -28,6 +28,18 @@ def test_requested_checks_are_returned(sample_video, tmp_path):
     assert [(check.id, check.status) for check in result.checks] == [("length", "met"), ("captions", "needs_review")]
 
 
+def test_no_speech_found_fails_the_captions_check(sample_video, tmp_path):
+    before = sha256(sample_video)
+    requirements = Requirements(max_duration_seconds=60, captions_required=True)
+
+    # The sample video's sound is a tone, so there is sound but no speech
+    result = analyse_video(sample_video, requirements, tmp_path / "work", FakeTranscriber(captions=[]))
+
+    assert result.captions == []
+    assert [(check.id, check.status) for check in result.checks] == [("length", "met"), ("captions", "not_met")]
+    assert sha256(sample_video) == before
+
+
 def test_checks_not_asked_for_are_left_out(sample_video, tmp_path):
     result = analyse_video(sample_video, Requirements(), tmp_path / "work", FakeTranscriber())
 

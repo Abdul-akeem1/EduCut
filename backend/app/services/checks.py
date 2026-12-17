@@ -78,22 +78,17 @@ def check_length(
     return result("met", ", ".join(margins), "The video length meets the requirement.")
 
 
-def check_captions(captions: list[CaptionSegment], has_sound: bool = True) -> CheckResult:
+def check_captions(captions: list[CaptionSegment]) -> CheckResult:
     """Captions are generated automatically, so the student should always read them through.
 
-    Correcting them in EduCut comes with caption review (M4).
+    Correcting them in EduCut comes with caption review (M4). Videos with no
+    sound track are rejected before this, so no captions means no speech was heard.
     """
-    if not has_sound:
-        return CheckResult(
-            id="captions", requirement="Captions required", status="needs_review",
-            measured="The video has no sound track, so no captions were generated",
-            message="Check that your microphone was on when you recorded.",
-        )
     if not captions:
         return CheckResult(
-            id="captions", requirement="Captions required", status="needs_review",
+            id="captions", requirement="Captions required", status="not_met",
             measured="No speech found, so no captions were generated",
-            message="Check that the video has sound.",
+            message="Check that your microphone was on and its volume was turned up when you recorded.",
         )
     count = len(captions)
     return CheckResult(

@@ -127,14 +127,9 @@ def test_one_caption_is_counted_in_the_singular():
     assert check_captions([CaptionSegment(start=0, end=1, text="Hello.")]).measured == "1 caption segment generated"
 
 
-def test_a_video_with_no_speech_needs_review():
+def test_no_speech_found_is_not_met():
     result = check_captions([])
-    assert result.status == "needs_review"
+    assert result.id == "captions"
+    assert result.status == "not_met"
     assert result.measured == "No speech found, so no captions were generated"
-
-
-def test_a_video_with_no_sound_track_needs_review():
-    result = check_captions([], has_sound=False)
-    assert result.status == "needs_review"
-    assert result.measured == "The video has no sound track, so no captions were generated"
-    assert result.message == "Check that your microphone was on when you recorded."
+    assert result.message == "Check that your microphone was on and its volume was turned up when you recorded."
