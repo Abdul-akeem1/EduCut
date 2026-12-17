@@ -94,7 +94,9 @@ async function mockAnalysis(signal?: AbortSignal): Promise<AnalysisResult> {
         requirement: 'Maximum length 5:00',
         status: 'met',
         measured: '4:12 of 5:00 maximum (0:48 under)',
-        message: 'The video length meets the requirement.',
+        message:
+          'The video length meets the requirement. ' +
+          'Length is measured from the start of the file to the end, not from when you start speaking.',
       },
       {
         id: 'captions',
