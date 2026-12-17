@@ -24,7 +24,10 @@ class Settings(BaseSettings):
     # Folder for each analysis's upload and audio, deleted when it finishes.
     # Empty means the system temp folder, which stays out of synced folders like OneDrive.
     temp_dir: str = ""
+    # Largest upload accepted, in MB (1 MB = 1024 x 1024 bytes)
     max_upload_mb: int = 500
+    # Longest video accepted, in minutes
+    max_duration_minutes: int = 15
     # Frontend dev server allowed to call the API
     cors_origins: list[str] = ["http://localhost:5173"]
 
