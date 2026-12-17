@@ -57,7 +57,8 @@ def test_returns_the_result_the_frontend_expects(client, fake, sample_video, wor
         "requirement": "Maximum length 1:00",
         "status": "met",
         "measured": "0:03 of 1:00 maximum (0:57 under)",
-        "message": "The video length meets the requirement.",
+        "message": "The video length meets the requirement. "
+                   "Length is measured from the start of the file to the end, not from when you start speaking.",
     }
     assert captions["status"] == "needs_review"
 
