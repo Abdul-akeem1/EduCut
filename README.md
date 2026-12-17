@@ -26,9 +26,17 @@ uvicorn app.main:app --reload   # http://127.0.0.1:8000/api/health
 pytest                          # unit tests
 ```
 
-Settings (Whisper model size, device, temp folder) can be changed with `EDUCUT_*` environment variables. Copy `backend/.env.example` to `backend/.env` to override them.
+Settings (Whisper model size, device, temp folder, upload limits) can be changed with `EDUCUT_*` environment variables. Copy `backend/.env.example` to `backend/.env` to override them.
 
 `POST /api/analyse` takes a multipart form with `video` (the file) and `requirements` (JSON matching `Requirements` in `frontend/src/types/analysis.ts`). It returns the captions and one result per check. Everything runs on this computer, and the upload and its audio are deleted when the analysis finishes.
+
+Videos EduCut can't check are rejected before transcription, with a message in `detail` that names the file:
+
+| Status | When |
+| --- | --- |
+| 413 | The upload is over `EDUCUT_MAX_UPLOAD_MB` (default 500 MB) |
+| 415 | The file is not an MP4, MOV or WebM. The format is read from the file, not its extension |
+| 422 | The file can't be read, has no video track, has no audio track, is over `EDUCUT_MAX_DURATION_MINUTES` (default 15), or the requirements are invalid |
 
 `POST /api/captions/srt` and `POST /api/captions/vtt` take `{"captions": [...]}` and return the captions as a subtitle file, with the text exactly as given.
 
