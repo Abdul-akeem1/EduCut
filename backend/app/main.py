@@ -1,5 +1,4 @@
 import re
-import shutil
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -13,6 +12,7 @@ from app.services.analysis import analyse_video, work_folder
 from app.services.captions import to_srt, to_vtt
 from app.services.media import MediaError
 from app.services.transcription import Transcriber, WhisperTranscriber
+from app.services.validation import UnsupportedFormat, UploadTooLarge, save_upload
 
 settings = get_settings()
 
@@ -69,10 +69,13 @@ def analyse(
 
     with work_folder() as work:
         stored = work / stored_name
-        with stored.open("wb") as out:
-            shutil.copyfileobj(video.file, out)
         try:
+            save_upload(video.file, stored, original_name)
             return analyse_video(stored, parsed, work, transcriber)
+        except UploadTooLarge as error:
+            raise HTTPException(413, str(error)) from None
+        except UnsupportedFormat as error:
+            raise HTTPException(415, str(error).replace(stored_name, original_name)) from None
         except MediaError as error:
             raise HTTPException(422, str(error).replace(stored_name, original_name)) from None
 

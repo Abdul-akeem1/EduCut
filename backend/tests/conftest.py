@@ -38,6 +38,24 @@ def silent_video(tmp_path):
 
 
 @pytest.fixture
+def make_media(tmp_path):
+    """Make a small test file with FFmpeg, e.g. make_media("talk.mov", *VIDEO, *TONE).
+
+    VIDEO and TONE are in tests/helpers.py.
+    """
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None or shutil.which("ffprobe") is None:
+        pytest.skip("FFmpeg is not installed")
+
+    def make(name: str, *args: str):
+        path = tmp_path / name
+        subprocess.run([ffmpeg, "-nostdin", "-y", *args, str(path)], check=True, capture_output=True)
+        return path
+
+    return make
+
+
+@pytest.fixture
 def fresh_settings():
     """Clear cached settings so a test can set its own EDUCUT_* variables."""
     get_settings.cache_clear()

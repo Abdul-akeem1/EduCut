@@ -3,6 +3,7 @@
 import json
 import shutil
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 
 from app.config import get_settings
@@ -77,15 +78,34 @@ def _probe(video_path: Path, entries: str) -> dict:
     return json.loads(result.stdout or "{}")
 
 
-def has_audio(video_path: Path) -> bool:
-    """Whether the video has a sound track. Screen recordings often don't.
+@dataclass(frozen=True)
+class StreamInfo:
+    """What a file contains, as FFprobe reports it."""
+
+    format_names: frozenset[str]  # e.g. {"mov", "mp4", "m4a", ...} for MP4 and MOV files
+    video_codecs: tuple[str, ...]  # cover pictures are not counted as video
+    audio_codecs: tuple[str, ...]
+
+
+def probe_streams(video_path: Path) -> StreamInfo:
+    """Read the file's real format and the codec of each track.
 
     Only the file's metadata is read, and the original video is never modified.
     """
     if not video_path.is_file():
         raise MediaError(f"File not found: {video_path.name}")
-    streams = _probe(video_path, "stream=codec_type").get("streams", [])
-    return any(stream.get("codec_type") == "audio" for stream in streams)
+    data = _probe(video_path, "format=format_name:stream=codec_type,codec_name:stream_disposition=attached_pic")
+    streams = data.get("streams", [])
+
+    def codecs(kind: str) -> tuple[str, ...]:
+        return tuple(
+            stream.get("codec_name", "")
+            for stream in streams
+            if stream.get("codec_type") == kind and not stream.get("disposition", {}).get("attached_pic")
+        )
+
+    names = data.get("format", {}).get("format_name", "")
+    return StreamInfo(frozenset(names.split(",")), codecs("video"), codecs("audio"))
 
 
 def probe_duration(video_path: Path) -> float:

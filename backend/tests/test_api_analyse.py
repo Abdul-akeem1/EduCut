@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app, get_transcriber
 from tests.fakes import FakeTranscriber
+from tests.helpers import TONE, VIDEO, sha256
 
 REQUIREMENTS = '{"maxDurationSeconds": 60, "captionsRequired": true, "requiredSections": []}'
 
@@ -143,11 +144,55 @@ def test_no_connections_leave_this_computer_during_an_analysis(client, fake, sam
     assert analyse(client, sample_video).status_code == 200
 
 
-def test_a_video_with_no_sound_is_still_checked(client, fake, silent_video, work_root):
-    response = analyse(client, silent_video, '{"maxDurationSeconds": 60, "captionsRequired": true}')
+@pytest.mark.parametrize(
+    "make_file, status, message",
+    [
+        (lambda make: make("talk.mp4", *VIDEO, *TONE, "-c:v", "mpeg4", "-c:a", "pcm_s16le", "-shortest", "-f", "avi"),
+         415, "talk.mp4 is not an MP4, MOV or WebM video."),
+        (lambda make: make("voice.mp4", *TONE, "-c:a", "aac"),
+         422, "voice.mp4 has no video track."),
+        (lambda make: make("silent.mp4", *VIDEO),
+         422, "silent.mp4 has no audio track, so there is no speech to check. "
+              "Check that your microphone was on when you recorded."),
+    ],
+    ids=["wrong format", "no video track", "no audio track"],
+)
+def test_a_video_that_cannot_be_checked_gets_its_own_status_and_message(
+    client, fake, make_media, work_root, make_file, status, message
+):
+    video = make_file(make_media)
+    before = sha256(video)
 
-    assert response.status_code == 200
-    body = response.json()
-    assert body["captions"] == []
-    assert [check["status"] for check in body["checks"]] == ["met", "needs_review"]
+    response = analyse(client, video)
+
+    assert response.status_code == status
+    assert response.json()["detail"] == message
+    assert fake.audio_seconds == []  # stopped before transcription
+    assert list(work_root.iterdir()) == []
+    assert sha256(video) == before
+
+
+def test_a_video_over_the_length_limit_gets_422(client, fake, make_media, work_root, monkeypatch):
+    monkeypatch.setenv("EDUCUT_MAX_DURATION_MINUTES", "1")
+    long_video = make_media("long.mp4", "-f", "lavfi", "-i", "testsrc=duration=61:size=32x32:rate=1",
+                            "-f", "lavfi", "-i", "sine=duration=61:sample_rate=8000",
+                            "-c:v", "libx264", "-c:a", "aac", "-shortest")
+
+    response = analyse(client, long_video)
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "long.mp4 is 1:01 long, over the 1:00 limit."
+    assert list(work_root.iterdir()) == []
+
+
+def test_an_upload_over_the_size_limit_gets_413(client, fake, tmp_path, work_root, monkeypatch):
+    monkeypatch.setenv("EDUCUT_MAX_UPLOAD_MB", "1")
+    big = tmp_path / "big.mp4"
+    big.write_bytes(b"\0" * (1024 * 1024 + 1))
+
+    response = analyse(client, big)
+
+    assert response.status_code == 413
+    assert response.json()["detail"] == "big.mp4 is larger than the 1 MB limit."
+    assert fake.audio_seconds == []
     assert list(work_root.iterdir()) == []

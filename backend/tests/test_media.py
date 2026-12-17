@@ -4,7 +4,9 @@ import wave
 
 import pytest
 
-from app.services.media import SAMPLE_RATE, MediaError, extract_audio, has_audio, probe_duration
+from app.services import media
+from app.services.media import SAMPLE_RATE, MediaError, extract_audio, probe_duration, probe_streams
+from tests.helpers import sha256
 
 # sample_video and fresh_settings come from conftest.py
 ffmpeg = shutil.which("ffmpeg")
@@ -113,20 +115,49 @@ def test_probe_duration_explains_a_missing_ffprobe(tmp_path, monkeypatch, fresh_
         probe_duration(video)
 
 
-def test_has_audio_finds_a_sound_track(sample_video):
-    assert has_audio(sample_video) is True
+def test_probe_streams_reads_the_format_and_tracks(sample_video):
+    info = probe_streams(sample_video)
+
+    assert {"mov", "mp4"} <= info.format_names
+    assert info.video_codecs == ("h264",)
+    assert info.audio_codecs == ("aac",)
 
 
-def test_has_audio_spots_a_video_with_no_sound(silent_video):
-    before = silent_video.read_bytes()
-
-    assert has_audio(silent_video) is False
-    assert silent_video.read_bytes() == before
+def test_probe_streams_finds_no_audio_in_a_silent_video(silent_video):
+    assert probe_streams(silent_video).audio_codecs == ()
 
 
-def test_has_audio_rejects_a_file_that_is_not_a_video(tmp_path):
+def test_probe_streams_leaves_original_video_unchanged(sample_video):
+    before = sha256(sample_video)
+
+    probe_streams(sample_video)
+
+    assert sha256(sample_video) == before
+
+
+def test_probe_streams_does_not_count_a_cover_picture_as_video(tmp_path, monkeypatch):
+    # Audio files can carry album art, which FFprobe lists as a video stream
+    voice = tmp_path / "voice.m4a"
+    voice.write_bytes(b"any file")
+    monkeypatch.setattr(media, "_probe", lambda path, entries: {
+        "format": {"format_name": "mov,mp4,m4a,3gp,3g2,mj2"},
+        "streams": [
+            {"codec_type": "audio", "codec_name": "aac", "disposition": {"attached_pic": 0}},
+            {"codec_type": "video", "codec_name": "png", "disposition": {"attached_pic": 1}},
+        ],
+    })
+
+    assert probe_streams(voice).video_codecs == ()
+
+
+def test_probe_streams_rejects_a_file_that_is_not_a_video(tmp_path):
     not_a_video = tmp_path / "notes.mp4"
     not_a_video.write_text("this is not a video")
 
     with pytest.raises(MediaError, match="Could not read notes.mp4"):
-        has_audio(not_a_video)
+        probe_streams(not_a_video)
+
+
+def test_probe_streams_reports_a_missing_file(tmp_path):
+    with pytest.raises(MediaError, match="File not found"):
+        probe_streams(tmp_path / "missing.mp4")

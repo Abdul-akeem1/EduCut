@@ -5,7 +5,9 @@ import pytest
 
 from app.schemas import Requirements
 from app.services.analysis import analyse_video, work_folder
+from app.services.media import MediaError
 from tests.fakes import CAPTIONS, FakeTranscriber
+from tests.helpers import sha256
 
 
 def test_audio_is_extracted_before_transcription(sample_video, tmp_path):
@@ -68,17 +70,12 @@ def test_work_folder_defaults_to_the_system_temp_folder(monkeypatch, fresh_setti
         assert folder.parent == Path(tempfile.gettempdir()) / "educut"
 
 
-def test_a_video_with_no_sound_still_gets_its_length_checked(silent_video, tmp_path):
-    before = silent_video.read_bytes()
+def test_a_video_with_no_sound_is_rejected_before_transcription(silent_video, tmp_path):
+    before = sha256(silent_video)
     fake = FakeTranscriber()
-    requirements = Requirements(min_duration_seconds=1, max_duration_seconds=60, captions_required=True)
 
-    result = analyse_video(silent_video, requirements, tmp_path / "work", fake)
+    with pytest.raises(MediaError, match="has no audio track"):
+        analyse_video(silent_video, Requirements(max_duration_seconds=60), tmp_path / "work", fake)
 
-    assert fake.audio_seconds == []  # nothing to transcribe
-    assert result.captions == []
-    length, captions = result.checks
-    assert (length.id, length.status) == ("length", "met")
-    assert captions.status == "needs_review"
-    assert "no sound track" in captions.measured
-    assert silent_video.read_bytes() == before
+    assert fake.audio_seconds == []  # nothing was transcribed
+    assert sha256(silent_video) == before
