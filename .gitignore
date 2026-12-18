@@ -18,6 +18,7 @@ __pycache__/
 .venv/
 venv/
 .pytest_cache/
+.coverage
 
 # Media and model files (large, may contain personal data)
 *.mp4
