@@ -3,6 +3,9 @@ import pytest
 from app.schemas import CaptionSegment
 from app.services.checks import check_captions, check_length, format_duration
 
+# Some briefs time a video from the first spoken word, so every length message says how it is measured
+FROM_THE_START = "Length is measured from the start of the file to the end, not from when you start speaking."
+
 
 @pytest.mark.parametrize(
     "seconds, expected",
@@ -34,7 +37,7 @@ def test_over_the_maximum_is_not_met():
     result = check_length(330, max_seconds=300)
     assert result.status == "not_met"
     assert result.measured == "5:30 of 5:00 maximum (0:30 over)"
-    assert result.message == "The video is 0:30 longer than the 5:00 maximum."
+    assert result.message == f"The video is 0:30 longer than the 5:00 maximum. {FROM_THE_START}"
     assert result.at == 300  # where the video passes the limit
 
 
@@ -46,7 +49,7 @@ def test_under_the_minimum_is_not_met():
     assert result.requirement == "Minimum length 3:00"
     assert result.status == "not_met"
     assert result.measured == "2:40 with a 3:00 minimum (0:20 short)"
-    assert result.message == "The video is 0:20 shorter than the 3:00 minimum."
+    assert result.message == f"The video is 0:20 shorter than the 3:00 minimum. {FROM_THE_START}"
 
 
 def test_exactly_at_the_minimum_is_met():
@@ -88,6 +91,23 @@ def test_exactly_at_either_limit_is_met(length, margin):
     result = check_length(length, min_seconds=180, max_seconds=300)
     assert result.status == "met"
     assert margin in result.measured
+
+
+@pytest.mark.parametrize(
+    "length, limits, message",
+    [
+        (252, {"max_seconds": 300}, "The video length meets the requirement."),
+        (330, {"max_seconds": 300}, "The video is 0:30 longer than the 5:00 maximum."),
+        (252, {"min_seconds": 180}, "The video length meets the requirement."),
+        (160, {"min_seconds": 180}, "The video is 0:20 shorter than the 3:00 minimum."),
+        (252, {"min_seconds": 180, "max_seconds": 300}, "The video length meets the requirement."),
+        (160, {"min_seconds": 180, "max_seconds": 300}, "The video is 0:20 shorter than the 3:00 minimum."),
+        (330, {"min_seconds": 180, "max_seconds": 300}, "The video is 0:30 longer than the 5:00 maximum."),
+    ],
+    ids=["max met", "max not met", "min met", "min not met", "both met", "both too short", "both too long"],
+)
+def test_the_message_says_length_is_measured_from_the_start_of_the_file(length, limits, message):
+    assert check_length(length, **limits).message == f"{message} {FROM_THE_START}"
 
 
 # Rounding and edge cases

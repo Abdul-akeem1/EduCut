@@ -19,6 +19,10 @@ def format_duration(seconds: float) -> str:
     return f"{minutes}:{secs:02d}"
 
 
+# Some briefs time a video from the first spoken word, so the student is told how EduCut measures it
+FROM_THE_START = "Length is measured from the start of the file to the end, not from when you start speaking."
+
+
 def _margin(seconds: float, word: str, limit: str | None) -> str:
     if whole_seconds(seconds) == 0:
         return f"exactly at the {limit or 'limit'}"
@@ -57,7 +61,7 @@ def check_length(
     def result(status: str, difference: str, message: str, at: float | None = None) -> CheckResult:
         return CheckResult(
             id="length", requirement=requirement, status=status,
-            measured=f"{measured} ({difference})", message=message, at=at,
+            measured=f"{measured} ({difference})", message=f"{message} {FROM_THE_START}", at=at,
         )
 
     if has_max and length > max_seconds:
