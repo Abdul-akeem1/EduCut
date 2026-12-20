@@ -24,6 +24,7 @@ pip install -r requirements-dev.txt
 pip install -r requirements-gpu.txt   # optional, NVIDIA GPU only
 uvicorn app.main:app --reload   # http://127.0.0.1:8000/api/health
 pytest                          # unit tests
+pytest --cov=app --cov-report=term-missing   # with line coverage, as CI runs it (at least 80%)
 ```
 
 Settings (Whisper model size, device, temp folder, upload limits) can be changed with `EDUCUT_*` environment variables. Copy `backend/.env.example` to `backend/.env` to override them.

@@ -22,7 +22,9 @@ jobs:
       - name: Install FFmpeg
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: pip install -r requirements-dev.txt
-      - run: pytest -v
+      - name: Run tests with coverage
+        # Fails if less than 80% of the backend's lines are run by the tests
+        run: pytest -v --cov=app --cov-report=term-missing --cov-fail-under=80
 
   frontend:
     name: Frontend lint, tests and build
