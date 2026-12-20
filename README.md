@@ -39,7 +39,9 @@ Videos EduCut can't check are rejected before transcription, with a message in `
 | 415 | The file is not an MP4, MOV or WebM. The format is read from the file, not its extension |
 | 422 | The file can't be read, has no video track, has no audio track, is over `EDUCUT_MAX_DURATION_MINUTES` (default 15), or the requirements are invalid |
 
-`POST /api/captions/srt` and `POST /api/captions/vtt` take `{"captions": [...]}` and return the captions as a subtitle file, with the text exactly as given.
+`POST /api/captions/export` takes `{"format": "srt" | "vtt", "captions": [...]}` and returns the captions as a subtitle file, with the text exactly as given.
+
+Uploads are saved under a random name in a temporary folder, never under the browser's file name. Browsers may call the API from the addresses in `EDUCUT_CORS_ORIGINS`, with GET and POST only.
 
 ## Running the frontend
 
