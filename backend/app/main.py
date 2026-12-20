@@ -21,7 +21,7 @@ app = FastAPI(title="EduCut API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST"],  # the only methods the API uses
     allow_headers=["*"],
 )
 
