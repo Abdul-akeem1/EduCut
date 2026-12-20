@@ -23,6 +23,7 @@ class CaptionSegment(ApiModel):
 class CaptionExport(ApiModel):
     """Captions to turn into an SRT or VTT file."""
 
+    format: Literal["srt", "vtt"]
     captions: list[CaptionSegment]
 
 

@@ -1,6 +1,6 @@
 import re
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -86,11 +86,11 @@ CAPTION_FILES = {
 }
 
 
-@app.post("/api/captions/{file_format}")
-def export_captions(file_format: Literal["srt", "vtt"], body: CaptionExport) -> Response:
+@app.post("/api/captions/export")
+def export_captions(body: CaptionExport) -> Response:
     """Turn captions into a file the student can upload with their video.
 
     The caption text is written exactly as given.
     """
-    write, media_type = CAPTION_FILES[file_format]
+    write, media_type = CAPTION_FILES[body.format]
     return Response(write(body.captions), media_type=f"{media_type}; charset=utf-8")

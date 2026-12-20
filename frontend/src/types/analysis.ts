@@ -32,6 +32,12 @@ export interface CheckResult {
 /** Subtitle file types the backend can write. */
 export type CaptionFormat = 'srt' | 'vtt'
 
+/** What POST /api/captions/export turns into a subtitle file. */
+export interface CaptionExport {
+  format: CaptionFormat
+  captions: CaptionSegment[]
+}
+
 export interface AnalysisResult {
   durationSeconds: number
   captions: CaptionSegment[]
