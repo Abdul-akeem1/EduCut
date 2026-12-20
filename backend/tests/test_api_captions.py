@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -14,7 +15,7 @@ SEGMENTS = [CaptionSegment(**caption) for caption in CAPTIONS]
 
 
 def export(file_format, captions=CAPTIONS):
-    return client.post(f"/api/captions/{file_format}", json={"captions": captions})
+    return client.post("/api/captions/export", json={"format": file_format, "captions": captions})
 
 
 def test_srt_file():
@@ -48,3 +49,12 @@ def test_no_captions_gives_an_empty_file():
 
 def test_other_formats_are_rejected():
     assert export("txt").status_code == 422
+
+
+def test_the_format_is_required():
+    assert client.post("/api/captions/export", json={"captions": CAPTIONS}).status_code == 422
+
+
+@pytest.mark.parametrize("file_format", ["srt", "vtt"])
+def test_the_old_routes_are_gone(file_format):
+    assert client.post(f"/api/captions/{file_format}", json={"captions": CAPTIONS}).status_code == 404
