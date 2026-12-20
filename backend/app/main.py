@@ -1,6 +1,5 @@
-import re
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,7 +11,7 @@ from app.services.analysis import analyse_video, work_folder
 from app.services.captions import to_srt, to_vtt
 from app.services.media import MediaError
 from app.services.transcription import Transcriber, WhisperTranscriber
-from app.services.validation import UnsupportedFormat, UploadTooLarge, save_upload
+from app.services.validation import UnsupportedFormat, UploadTooLarge, save_upload, upload_name
 
 settings = get_settings()
 
@@ -21,7 +20,7 @@ app = FastAPI(title="EduCut API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST"],  # the only methods the API uses
     allow_headers=["*"],
 )
 
@@ -62,10 +61,9 @@ def analyse(
     """
     parsed = parse_requirements(requirements)
 
-    # Stored under a fixed name so the upload's name can't point outside the folder
+    # The browser's file name only appears in messages, never in a path
     original_name = Path(video.filename or "the video").name
-    suffix = Path(original_name).suffix.lower()
-    stored_name = "video" + (suffix if re.fullmatch(r"\.[a-z0-9]{1,5}", suffix) else "")
+    stored_name = upload_name(original_name)
 
     with work_folder() as work:
         stored = work / stored_name
@@ -86,11 +84,11 @@ CAPTION_FILES = {
 }
 
 
-@app.post("/api/captions/{file_format}")
-def export_captions(file_format: Literal["srt", "vtt"], body: CaptionExport) -> Response:
+@app.post("/api/captions/export")
+def export_captions(body: CaptionExport) -> Response:
     """Turn captions into a file the student can upload with their video.
 
     The caption text is written exactly as given.
     """
-    write, media_type = CAPTION_FILES[file_format]
+    write, media_type = CAPTION_FILES[body.format]
     return Response(write(body.captions), media_type=f"{media_type}; charset=utf-8")

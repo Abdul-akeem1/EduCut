@@ -86,8 +86,9 @@ describe('exportCaptions', () => {
     const file = await exportCaptions(CAPTIONS, 'vtt')
 
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
-    expect(url).toBe('/api/captions/vtt')
-    expect(JSON.parse(init.body as string)).toEqual({ captions: CAPTIONS })
+    expect(url).toBe('/api/captions/export')
+    expect(init.method).toBe('POST')
+    expect(JSON.parse(init.body as string)).toEqual({ format: 'vtt', captions: CAPTIONS })
     expect(await file.text()).toContain('Um, hello — café 🎓')
   })
 

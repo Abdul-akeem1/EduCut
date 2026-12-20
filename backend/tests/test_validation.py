@@ -1,12 +1,20 @@
 """M1: only videos EduCut can check get through, with one message per problem."""
 
 import io
+import re
 
 import pytest
 
 from app.config import Settings
 from app.services.media import MediaError
-from app.services.validation import UnsupportedFormat, UploadTooLarge, check_duration, check_video, save_upload
+from app.services.validation import (
+    UnsupportedFormat,
+    UploadTooLarge,
+    check_duration,
+    check_video,
+    save_upload,
+    upload_name,
+)
 from tests.helpers import TONE, VIDEO, sha256
 
 MB = 1024 * 1024
@@ -23,6 +31,22 @@ def limits(monkeypatch, fresh_settings):
             monkeypatch.setenv("EDUCUT_MAX_DURATION_MINUTES", str(duration_minutes))
 
     return set_limits
+
+
+# N4: uploads are saved under random names, never the browser's file name
+
+
+@pytest.mark.parametrize(
+    "original, extension",
+    [("talk.mp4", ".mp4"), ("Talk.MOV", ".mov"), ("talk.webm", ".webm"),
+     ("talk.avi", ""), ("talk", ""), ("../../x.mp4", ".mp4"), ("talk.mp4; rm -rf ~", "")],
+)
+def test_an_upload_is_saved_under_a_random_name_with_only_an_allowed_extension(original, extension):
+    assert re.fullmatch(r"[0-9a-f]{32}" + re.escape(extension), upload_name(original))
+
+
+def test_every_upload_gets_a_new_name():
+    assert upload_name("talk.mp4") != upload_name("talk.mp4")
 
 
 def test_the_longest_video_is_15_minutes_by_default(monkeypatch):

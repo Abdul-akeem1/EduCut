@@ -1,7 +1,7 @@
 // The only place the frontend talks to the backend.
 // Set VITE_USE_MOCK=true in .env.local to work on the UI without the Python server.
 
-import type { AnalysisResult, CaptionFormat, CaptionSegment, Requirements } from '@/types/analysis'
+import type { AnalysisResult, CaptionExport, CaptionFormat, CaptionSegment, Requirements } from '@/types/analysis'
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
 
@@ -35,10 +35,11 @@ export async function analyseVideo(
 export async function exportCaptions(captions: CaptionSegment[], format: CaptionFormat): Promise<Blob> {
   if (USE_MOCK) return new Blob([MOCK_CAPTION_FILES[format]], { type: 'text/plain' })
 
-  const res = await send(`/api/captions/${format}`, {
+  const body: CaptionExport = { format, captions }
+  const res = await send('/api/captions/export', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ captions }),
+    body: JSON.stringify(body),
   })
   if (!res.ok) {
     throw new Error(await errorMessage(res, `Could not create the ${format.toUpperCase()} file (${res.status})`))

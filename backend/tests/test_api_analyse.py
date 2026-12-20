@@ -1,4 +1,5 @@
 import json
+import re
 import socket
 
 import pytest
@@ -76,6 +77,15 @@ def test_the_uploaded_video_is_not_changed(client, fake, sample_video, work_root
 
     # The fake looked at the stored upload after it was probed and its audio extracted
     assert fake.videos_seen == [sample_video.read_bytes()]
+
+
+def test_each_upload_is_saved_under_a_new_random_name(client, fake, sample_video, work_root):
+    analyse(client, sample_video)
+    analyse(client, sample_video)
+
+    first, second = fake.upload_names
+    assert re.fullmatch(r"[0-9a-f]{32}\.mp4", first)
+    assert first != second
 
 
 def test_temporary_files_are_deleted_after_an_analysis(client, fake, sample_video, work_root):
