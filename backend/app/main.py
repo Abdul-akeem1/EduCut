@@ -1,4 +1,3 @@
-import re
 from pathlib import Path
 from typing import Annotated
 
@@ -12,7 +11,7 @@ from app.services.analysis import analyse_video, work_folder
 from app.services.captions import to_srt, to_vtt
 from app.services.media import MediaError
 from app.services.transcription import Transcriber, WhisperTranscriber
-from app.services.validation import UnsupportedFormat, UploadTooLarge, save_upload
+from app.services.validation import UnsupportedFormat, UploadTooLarge, save_upload, upload_name
 
 settings = get_settings()
 
@@ -62,10 +61,9 @@ def analyse(
     """
     parsed = parse_requirements(requirements)
 
-    # Stored under a fixed name so the upload's name can't point outside the folder
+    # The browser's file name only appears in messages, never in a path
     original_name = Path(video.filename or "the video").name
-    suffix = Path(original_name).suffix.lower()
-    stored_name = "video" + (suffix if re.fullmatch(r"\.[a-z0-9]{1,5}", suffix) else "")
+    stored_name = upload_name(original_name)
 
     with work_folder() as work:
         stored = work / stored_name

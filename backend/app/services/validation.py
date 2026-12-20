@@ -5,12 +5,15 @@ Each problem has its own message, and the video is only read, never changed.
 
 from pathlib import Path
 from typing import BinaryIO
+from uuid import uuid4
 
 from app.config import get_settings
 from app.services.checks import format_duration, whole_seconds
 from app.services.media import MediaError, StreamInfo, probe_duration, probe_streams
 
 CHUNK = 1024 * 1024
+
+ALLOWED_EXTENSIONS = {".mp4", ".mov", ".webm"}
 
 # FFprobe names WebM and MKV files the same way, so a WebM is told apart by
 # using only the codecs WebM allows
@@ -23,6 +26,15 @@ class UploadTooLarge(Exception):
 
 class UnsupportedFormat(MediaError):
     """The file is a video, but not an MP4, MOV or WebM."""
+
+
+def upload_name(original_name: str) -> str:
+    """A new random name to save an upload under, so the browser's file name is never used in a path.
+
+    Only an allowed extension is kept. The real format is checked from the file itself.
+    """
+    suffix = Path(original_name).suffix.lower()
+    return uuid4().hex + (suffix if suffix in ALLOWED_EXTENSIONS else "")
 
 
 def save_upload(source: BinaryIO, destination: Path, name: str) -> None:
